@@ -1,7 +1,8 @@
 import numpy as np
+from algorithms.base import BaseAlgorithm
 
 
-def policy_evaluation(policy, env, discount_factor=1.0, theta=1e-9):
+def policy_evaluation(policy, env, discount_factor, theta):
     V = np.zeros(env.observation_space.n)
     while True:
         delta = 0
@@ -17,7 +18,7 @@ def policy_evaluation(policy, env, discount_factor=1.0, theta=1e-9):
     return V
 
 
-def policy_improvement(V, env, discount_factor=1.0):
+def policy_improvement(V, env, discount_factor):
     policy = np.ones([env.observation_space.n, env.action_space.n]) / env.action_space.n
     for s in range(env.observation_space.n):
         q = np.zeros(env.action_space.n)
@@ -29,12 +30,21 @@ def policy_improvement(V, env, discount_factor=1.0):
     return policy
 
 
-def policy_iteration(env, discount_factor=0.9):
-    policy = np.ones([env.observation_space.n, env.action_space.n]) / env.action_space.n
-    while True:
-        V = policy_evaluation(policy, env, discount_factor)
-        new_policy = policy_improvement(V, env, discount_factor)
-        if np.allclose(new_policy, policy):
-            break
-        policy = new_policy
-    return policy, V
+class PolicyIterationAlgorithm(BaseAlgorithm):
+    def __init__(self, env, discount_factor=0.9, theta=1e-9):
+        super().__init__(env)
+        self.discount_factor = discount_factor
+        self.theta = theta
+
+    def run(self):
+        policy = (
+            np.ones([self.env.observation_space.n, self.env.action_space.n])
+            / self.env.action_space.n
+        )
+        while True:
+            V = policy_evaluation(policy, self.env, self.discount_factor, self.theta)
+            new_policy = policy_improvement(V, self.env, self.discount_factor)
+            if np.allclose(new_policy, policy):
+                break
+            policy = new_policy
+        return policy, V

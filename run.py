@@ -1,7 +1,12 @@
 import argparse
-import numpy as np
 import gymnasium as gym
-from policy_iteration import policy_iteration
+import numpy as np
+from algorithms.policy_iteration import PolicyIterationAlgorithm
+
+
+ALGORITHMS = {
+    "PolicyIteration": PolicyIterationAlgorithm,
+}
 
 
 def run_policy(env, policy):
@@ -20,7 +25,12 @@ def run_policy(env, policy):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Run policy iteration on FrozenLake.")
+    parser = argparse.ArgumentParser(
+        description="Run a specified algorithm on FrozenLake."
+    )
+    parser.add_argument(
+        "--algorithm", type=str, default="PolicyIteration", help="The algorithm to run."
+    )
     parser.add_argument(
         "--visualize",
         action="store_true",
@@ -35,13 +45,19 @@ if __name__ == "__main__":
         is_slippery=False,
         render_mode="human",
     )
-    policy, V = policy_iteration(env)
 
-    print("Policy Iteration has completed.")
-    print("Policy Probability Distribution:")
-    print(policy)
-    print("Value Function:")
-    print(V)
+    if args.algorithm in ALGORITHMS:
+        algorithm_class = ALGORITHMS[args.algorithm]
+        algorithm = algorithm_class(env)
+        policy, V = algorithm.run()
 
-    if args.visualize:
-        run_policy(env, policy)
+        print(f"{args.algorithm} has completed.")
+        print("Policy Probability Distribution:")
+        print(policy)
+        print("Value Function:")
+        print(V)
+
+        if args.visualize:
+            run_policy(env, policy)
+    else:
+        print(f"Algorithm '{args.algorithm}' not recognized.")
