@@ -5,13 +5,13 @@ from policy_iteration import policy_iteration
 
 
 def run_policy(env, policy):
-    state = env.reset()
+    state, _ = env.reset()
     done = False
     while not done:
         action = np.argmax(policy[state])
-        state, reward, done, info = env.step(action)
+        state, reward, terminated, truncated, info = env.step(action)
         env.render()
-        if done:
+        if terminated:
             if reward:
                 print("Reached the goal!")
             else:
@@ -28,7 +28,13 @@ if __name__ == "__main__":
     )
     args = parser.parse_args()
 
-    env = gym.make("FrozenLake-v1", desc=None, map_name="4x4", is_slippery=False)
+    env = gym.make(
+        "FrozenLake-v1",
+        desc=None,
+        map_name="4x4",
+        is_slippery=False,
+        render_mode="human",
+    )
     policy, V = policy_iteration(env)
 
     print("Policy Iteration has completed.")
