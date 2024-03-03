@@ -1,5 +1,5 @@
 import numpy as np
-from algorithms.base import BaseAlgorithm
+from algorithms.base import BaseAlgorithm, one_step_lookahead
 
 
 def policy_evaluation(policy, env, discount_factor, theta):
@@ -21,10 +21,7 @@ def policy_evaluation(policy, env, discount_factor, theta):
 def policy_improvement(V, env, discount_factor):
     policy = np.ones([env.observation_space.n, env.action_space.n]) / env.action_space.n
     for s in range(env.observation_space.n):
-        q = np.zeros(env.action_space.n)
-        for a in range(env.action_space.n):
-            for prob, next_state, reward, done in env.unwrapped.P[s][a]:
-                q[a] += prob * (reward + discount_factor * V[next_state])
+        q = one_step_lookahead(env, s, V, discount_factor)
         best_action = np.argmax(q)
         policy[s] = np.eye(env.action_space.n)[best_action]
     return policy
