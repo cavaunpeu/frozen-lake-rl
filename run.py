@@ -2,10 +2,12 @@ import argparse
 import gymnasium as gym
 import numpy as np
 from algorithms.policy_iteration import PolicyIterationAlgorithm
+from algorithms.value_iteration import ValueIterationAlgorithm
 
 
 ALGORITHMS = {
     "PolicyIteration": PolicyIterationAlgorithm,
+    "ValueIteration": ValueIterationAlgorithm,
 }
 
 
@@ -29,7 +31,11 @@ if __name__ == "__main__":
         description="Run a specified algorithm on FrozenLake."
     )
     parser.add_argument(
-        "--algorithm", type=str, default="PolicyIteration", help="The algorithm to run."
+        "--algorithm",
+        type=str,
+        default="PolicyIteration",
+        help="The algorithm to run.",
+        choices=ALGORITHMS.keys(),
     )
     parser.add_argument(
         "--visualize",
