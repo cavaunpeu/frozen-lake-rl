@@ -1,5 +1,6 @@
 import argparse
 import gymnasium as gym
+from algorithms.forward_search import ForwardSearch
 from algorithms.policy_iteration import PolicyIterationAlgorithm
 from algorithms.value_iteration import (
     AsynchronousValueIterationAlgorithm,
@@ -11,6 +12,7 @@ ALGORITHMS = {
     "PolicyIteration": PolicyIterationAlgorithm,
     "SynchronousValueIteration": SynchronousValueIterationAlgorithm,
     "AsynchronousValueIteration": AsynchronousValueIterationAlgorithm,
+    "ForwardSearch": ForwardSearch,
 }
 
 
