@@ -2,12 +2,16 @@ import argparse
 import gymnasium as gym
 import numpy as np
 from algorithms.policy_iteration import PolicyIterationAlgorithm
-from algorithms.value_iteration import ValueIterationAlgorithm
+from algorithms.value_iteration import (
+    AsynchronousValueIterationAlgorithm,
+    SynchronousValueIterationAlgorithm,
+)
 
 
 ALGORITHMS = {
     "PolicyIteration": PolicyIterationAlgorithm,
-    "ValueIteration": ValueIterationAlgorithm,
+    "SynchronousValueIteration": SynchronousValueIterationAlgorithm,
+    "AsynchronousValueIteration": AsynchronousValueIterationAlgorithm,
 }
 
 
