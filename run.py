@@ -1,6 +1,5 @@
 import argparse
 import gymnasium as gym
-import numpy as np
 from algorithms.policy_iteration import PolicyIterationAlgorithm
 from algorithms.value_iteration import (
     AsynchronousValueIterationAlgorithm,
@@ -19,7 +18,7 @@ def run_policy(env, policy):
     state, _ = env.reset()
     done = False
     while not done:
-        action = np.argmax(policy[state])
+        action = policy(state)
         state, reward, terminated, truncated, info = env.step(action)
         env.render()
         if terminated:
@@ -59,13 +58,9 @@ if __name__ == "__main__":
     if args.algorithm in ALGORITHMS:
         algorithm_class = ALGORITHMS[args.algorithm]
         algorithm = algorithm_class(env)
-        policy, V = algorithm.run()
+        policy = algorithm.build_policy()
 
-        print(f"{args.algorithm} has completed.")
-        print("Policy Probability Distribution:")
-        print(policy)
-        print("Value Function:")
-        print(V)
+        print(f"Finished building {args.algorithm} policy.")
 
         if args.visualize:
             run_policy(env, policy)

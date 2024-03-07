@@ -33,7 +33,7 @@ class PolicyIterationAlgorithm(BaseAlgorithm):
         self.discount_factor = discount_factor
         self.theta = theta
 
-    def run(self):
+    def build_policy(self):
         policy = (
             np.ones([self.env.observation_space.n, self.env.action_space.n])
             / self.env.action_space.n
@@ -44,4 +44,4 @@ class PolicyIterationAlgorithm(BaseAlgorithm):
             if np.allclose(new_policy, policy):
                 break
             policy = new_policy
-        return policy, V
+        return lambda state: np.argmax(policy[state])

@@ -36,13 +36,13 @@ class ValueIterationAlgorithm(BaseAlgorithm):
         self.theta = theta
         self.synchronous = synchronous
 
-    def run(self):
+    def build_policy(self):
         V = value_iteration(
             self.env, self.discount_factor, self.theta, self.synchronous
         )
         # Create a deterministic policy using the optimal value function
         policy = extract_policy(self.env, V, self.discount_factor)
-        return policy, V
+        return lambda state: np.argmax(policy[state])
 
 
 class SynchronousValueIterationAlgorithm(ValueIterationAlgorithm):
