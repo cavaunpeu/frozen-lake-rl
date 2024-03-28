@@ -2,6 +2,7 @@ import argparse
 import gymnasium as gym
 from algorithms.branch_and_bound import BranchAndBound
 from algorithms.forward_search import ForwardSearch
+from algorithms.mcts import MonteCarloTreeSearch
 from algorithms.policy_iteration import PolicyIterationAlgorithm
 from algorithms.value_iteration import (
     AsynchronousValueIterationAlgorithm,
@@ -15,6 +16,7 @@ ALGORITHMS = {
     "AsynchronousValueIteration": AsynchronousValueIterationAlgorithm,
     "ForwardSearch": ForwardSearch,
     "BranchAndBound": BranchAndBound,
+    "MonteCarloTreeSearch": MonteCarloTreeSearch,
 }
 
 
