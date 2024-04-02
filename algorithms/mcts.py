@@ -1,4 +1,3 @@
-from copy import deepcopy
 from typing import Optional
 import numpy as np
 
@@ -11,15 +10,11 @@ class Node:
         state: int,
         action: Optional[int],
         parent: Optional["Node"],
-        reward: float,
-        done: bool,
         env,
     ) -> None:
         self.state = state
         self.action = action
         self.parent = parent
-        self.reward = reward
-        self.done = done
         self.env = env
         self._children = []
 
@@ -37,36 +32,31 @@ class Node:
         return self._children
 
     def _generate_children(self):
-        state = self.state
         children = []
         for action in range(self.env.action_space.n):
-            self.env.s = state
-            state_, reward, terminated, truncated, info = self.env.step(action)
-            children.append(
-                Node(
-                    state=state_,
-                    action=action,
-                    parent=self,
-                    reward=reward,
-                    done=terminated or truncated,
-                    env=self.env,
+            for _, next_state, _, _ in self.env.unwrapped.P[self.state][action]:
+                children.append(
+                    Node(
+                        state=next_state,
+                        action=action,
+                        parent=self,
+                        env=self.env,
+                    )
                 )
-            )
         return children
 
 
 class MonteCarloTreeSearch(BaseAlgorithm):
     def __init__(self, env, num_simulations=3, max_depth=8, c=2):
-        env = deepcopy(env)
         super().__init__(env)
-        self.env.reset()
         self.num_simulations = num_simulations
         self.max_depth = max_depth
         self.c = c
         self.Q = np.zeros((env.observation_space.n, env.action_space.n))
         self.N = np.zeros((env.observation_space.n, env.action_space.n))
         self.call_count = 0
-        self.root = None
+        self.parent: Optional[Node] = None
+        self.prev_action = None
 
     def exploration_policy(self, node: Node) -> float:
         if node.parent is None:
@@ -81,23 +71,16 @@ class MonteCarloTreeSearch(BaseAlgorithm):
         return max(children, key=self.exploration_policy)
 
     def _run(self, state):
-        if not self.root:
-            # Input state is only used once; it is computed implicitly below.
-            self.root = Node(
-                state=state,
-                parent=None,
-                action=None,
-                reward=0,
-                done=False,
-                env=self.env,
-            )
-        import pdb
-
-        pdb.set_trace()
+        root = Node(
+            state=state,
+            parent=self.parent,
+            action=self.prev_action,
+            env=self.env,
+        )
         # Perform rollouts
         for _ in range(self.num_simulations):
             # Start at root
-            node = self.root
+            node = root
             # Selection (select a leaf node)
             while True:
                 if node.is_leaf_node:
@@ -109,11 +92,14 @@ class MonteCarloTreeSearch(BaseAlgorithm):
             # Simulate (simulate rollout)
             done = False
             depth = 0
+            state = node.state
             while not (done or depth >= self.max_depth):
-                node = self._select_child(node.children)
-                done = node.done
+                action = self.env.action_space.sample()
+                transitions = self.env.unwrapped.P[state][action]
+                probs, next_states, rewards, dones = zip(*transitions)
+                idx = np.random.choice(len(probs))
+                state, reward, done = next_states[idx], rewards[idx], dones[idx]
                 depth += 1
-            reward = node.reward
             # Backpropagation (update node statistics)
             while node.parent:
                 action, state = node.action, node.state
@@ -123,11 +109,11 @@ class MonteCarloTreeSearch(BaseAlgorithm):
                 ]
                 node = node.parent
         # Take action, reset root
-        self.root = self._select_child(self.root.children)
-        print(
-            f"Root action: {self.root.action}, which moves us into state: {self.root.state}"
-        )
-        return self.root.action
+        self.parent = root
+        child = max(root.children, key=lambda node: node.value)
+        action = child.action
+        self.prev_action = action
+        return action
 
     def build_policy(self):
         return lambda state: self._run(state)
