@@ -16,34 +16,19 @@ class Node:
         self.action = action
         self.parent = parent
         self.env = env
-        self._children = []
+        self.explored_actions = set()
 
-    @property
-    def is_leaf_node(self) -> bool:
+    def create_child(self, action) -> tuple["Node", bool]:
         """
-        If we have not yet expanded this node, it is a leaf node.
+        Create a child node by taking the specified action.
         """
-        return not bool(self._children)
-
-    @property
-    def children(self):
-        if not self._children:
-            self._children = self._generate_children()
-        return self._children
-
-    def _generate_children(self):
-        children = []
-        for action in range(self.env.action_space.n):
-            for _, next_state, _, _ in self.env.unwrapped.P[self.state][action]:
-                children.append(
-                    Node(
-                        state=next_state,
-                        action=action,
-                        parent=self,
-                        env=self.env,
-                    )
-                )
-        return children
+        transitions = self.env.unwrapped.P[self.state][action]
+        probs, next_states, rewards, dones = zip(*transitions)
+        idx = np.random.choice(len(probs))
+        state = next_states[idx]
+        expanded = action not in self.explored_actions
+        self.explored_actions.add(action)
+        return Node(state, action, self, self.env), expanded
 
 
 class MonteCarloTreeSearch(BaseAlgorithm):
@@ -58,17 +43,12 @@ class MonteCarloTreeSearch(BaseAlgorithm):
         self.parent: Optional[Node] = None
         self.prev_action = None
 
-    def exploration_policy(self, node: Node) -> float:
-        if node.parent is None:
-            raise ValueError("Cannot explore root node.")
-        s, a = node.parent.state, node.action
+    def exploration_policy(self, state: int, action: int) -> float:
+        s, a = state, action
         if self.N[s, a] == 0:
             return float("inf")
         N_s = self.N[s, :].sum()
         return float(self.Q[s, a] + self.c * np.log(N_s / self.N[s, a]))
-
-    def _select_child(self, children: list[Node]) -> Node:
-        return max(children, key=self.exploration_policy)
 
     def _run(self, state):
         root = Node(
@@ -81,14 +61,20 @@ class MonteCarloTreeSearch(BaseAlgorithm):
         for _ in range(self.num_simulations):
             # Start at root
             node = root
-            # Selection (select a leaf node)
-            while True:
-                if node.is_leaf_node:
-                    break
-                node = self._select_child(node.children)
-            # Expansion (expand children, select one to rollout)
-            # NB: If scores are the same, first child will always be selected.
-            node = self._select_child(node.children)
+            # Selection and expansion
+            expanded = False
+            while not expanded:
+                if not node.explored_actions:
+                    action = self.env.action_space.sample()
+                else:
+                    action = max(
+                        [
+                            self.exploration_policy(node.state, a)
+                            for a in range(self.env.action_space.n)
+                        ]
+                    )
+                child, expanded = node.create_child(action)
+                node = child
             # Simulate (simulate rollout)
             done = False
             depth = 0
@@ -110,8 +96,7 @@ class MonteCarloTreeSearch(BaseAlgorithm):
                 node = node.parent
         # Take action, reset root
         self.parent = root
-        child = max(root.children, key=lambda node: node.value)
-        action = child.action
+        action = np.argmax(self.Q[root.state, :]).astype(int)
         self.prev_action = action
         return action
 
