@@ -83,6 +83,8 @@ class MonteCarloTreeSearch(BaseAlgorithm):
             expanded, done = False, False
             while not (expanded or done):
                 if not node.explored_actions:
+                    # Since all UCB scores will be equal, sample action uniformly
+                    # Should really use argmax_random_tie...
                     action = self.env.action_space.sample()
                 else:
                     scores = [
@@ -91,7 +93,7 @@ class MonteCarloTreeSearch(BaseAlgorithm):
                     ]
                     action = np.argmax(scores).astype(int)
                 node, reward, done, expanded = node.create_child_node(action)
-            # Simulate (simulate rollout if not `done` is False)
+            # Simulate (simulate rollout until game ends, or max depth reached)
             depth = 0
             state = node.state
             while not (done or depth >= self.max_depth):
